@@ -1,5 +1,8 @@
+import http from "http";
 import app from "./app";
 import { logger } from "./lib/logger";
+import { initWebSocketServer } from "./lib/websocket";
+import { startSchedulers } from "./lib/schedulers";
 
 const rawPort = process.env["PORT"];
 
@@ -15,11 +18,18 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, (err) => {
-  if (err) {
-    logger.error({ err }, "Error listening on port");
-    process.exit(1);
-  }
+const server = http.createServer(app);
 
-  logger.info({ port }, "Server listening");
+initWebSocketServer(server);
+startSchedulers();
+
+server.listen(port, () => {
+  logger.info({ port }, "ZeptoClone API Server listening");
+  logger.info("WebSocket server initialized at /api/ws");
+  logger.info("Background schedulers started");
+});
+
+server.on("error", (err) => {
+  logger.error({ err }, "Server error");
+  process.exit(1);
 });
